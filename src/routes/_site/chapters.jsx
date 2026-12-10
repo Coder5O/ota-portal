@@ -290,8 +290,8 @@ export const CHAPTERS_DATA = [
   {
     id: 16,
     chapter: "Omuhama",
-    location: "Kunene Region, Namibia",
-    region: "Kunene",
+    location: "Omusati Region, Namibia",
+    region: "Omusati",
     country: "Namibia",
     type: "local",
     namedChief: "Chief Kazondu",
@@ -454,8 +454,8 @@ export const CHAPTERS_DATA = [
   {
     id: 26,
     chapter: "Eiseb",
-    location: "Eiseb Block, Otjozondjupa Region",
-    region: "Otjozondjupa",
+    location: "Eiseb, Omaheke Region",
+    region: "Omaheke",
     country: "Namibia",
     type: "local",
     namedChief: "Chief Marenga",

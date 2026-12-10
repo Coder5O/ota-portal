@@ -1412,7 +1412,7 @@ const CUSTOMARY_REGIONS = [
     ],
     ctaTo: "/chapters",
     ctaSearch: { region: "Kunene" },
-    ctaLabel: "Explore Kunene Chapters (8)",
+    ctaLabel: "Explore Kunene Chapters",
     secondaryCtaTo: "/communities",
     secondaryCtaLabel: "Communities Register",
     chapterRegion: "Kunene",
@@ -1485,14 +1485,19 @@ const REGION_MAP_DATA = [
   { id: "diaspora", name: "Global Diaspora", hotspot: "International chapter network" },
 ];
 
-// Confirmed settlement coordinates are used where available. Remaining chapter
-// markers are deliberately spread within their registered region so every seat
-// remains visible until precise GPS coordinates are supplied by the Authority.
+// Chapter marker coordinates verified against OpenStreetMap settlement records.
+// Okotjituuo is placed at its documented Okakarara-area settlement pending an
+// official GPS reference from the Authority.
 const CHAPTER_COORDINATES = {
-  1: [-23.27, 19.34], 2: [-21.98, 19.49], 3: [-21.95, 18.28], 5: [-22.35, 15.76],
-  9: [-22.0, 18.14], 10: [-21.76, 18.14], 11: [-22.13, 18.22], 12: [-19.58, 18.46],
-  13: [-28.48, 24.67], 14: [38.91, -77.04], 15: [-21.74, 15.79], 22: [-17.41, 14.28],
-  23: [-21.83, 16.89], 24: [-20.58, 18.13], 25: [-21.87, 19.77], 26: [-19.83, 19.04],
+  1: [-23.6488374, 19.3682772], 2: [-21.7247355, 20.5016372], 3: [-20.4050141, 18.2159268],
+  4: [-20.6411437, 17.7025375], 5: [-22.355595, 16.1250019], 6: [-18.5003322, 13.5563688],
+  7: [-17.439547, 13.6658517], 8: [-20.35, 18.7], 9: [-21.1383155, 18.7855971],
+  10: [-20.8683155, 18.7855971], 11: [-21.1883155, 18.8355971], 12: [-20.2435289, 20.8171503],
+  13: [-28.48, 24.67], 14: [38.91, -77.04], 15: [-21.0524638, 15.5067273], 16: [-18.6594956, 14.3165677],
+  17: [-18.2358781, 13.6696105], 18: [-18.2915831, 13.8683737], 19: [-18.6765724, 13.9338714],
+  20: [-18.5335725, 14.1192416], 21: [-18.6703754, 14.2411464], 22: [-17.4390827, 14.362524],
+  23: [-21.9788235, 17.2092059], 24: [-20.9861595, 18.2263427], 25: [-21.4028663, 20.4359601],
+  26: [-20.6130465, 20.8438956],
   27: [51.51, -0.13], 28: [-23.1, 26.82], 29: [43.65, -79.38],
 };
 
@@ -1566,7 +1571,12 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
     let live = true;
     fetch("/data/namibia-regions.geojson")
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load regional boundaries")))
-      .then((data) => { if (live) setBoundaries(data); })
+      .then((data) => {
+        // geoBoundaries includes a degenerate cross-border "Cunene" duplicate.
+        // Excluding it removes the small square artifact over Otjozondjupa.
+        const features = data.features.filter((feature) => feature.properties.shapeName !== "Cunene");
+        if (live) setBoundaries({ ...data, features });
+      })
       .catch(() => { if (live) setBoundaries({ type: "FeatureCollection", features: [] }); });
     return () => { live = false; };
   }, []);
