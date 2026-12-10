@@ -44,6 +44,12 @@ const fadeUp = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
 };
 
+const slideshowTransition = {
+  initial: { opacity: 0, x: 36, filter: "blur(5px)" },
+  animate: { opacity: 1, x: 0, filter: "blur(0px)", transition: { duration: 0.62, ease: [0.22, 1, 0.36, 1], staggerChildren: 0.08 } },
+  exit: { opacity: 0, x: -30, filter: "blur(4px)", transition: { duration: 0.32, ease: "easeIn" } },
+};
+
 const staggerContainer = {
   hidden:  {},
   visible: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
@@ -170,7 +176,7 @@ function MetricSparkline({ data, isActive, id }) {
 function NewsCarousel({ news = [] }) {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
-    loop: false,
+    loop: true,
     skipSnaps: false,
   });
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -189,6 +195,12 @@ function NewsCarousel({ news = [] }) {
       emblaApi.off("reInit", onSelect);
     };
   }, [emblaApi, onSelect]);
+
+  useEffect(() => {
+    if (!emblaApi || news.length < 2) return undefined;
+    const timer = setInterval(() => emblaApi.scrollNext(), 6000);
+    return () => clearInterval(timer);
+  }, [emblaApi, news.length]);
 
   return (
     <div className="mt-10">
@@ -298,7 +310,7 @@ function NewsCarousel({ news = [] }) {
 function EventsCardsCarousel({ events = [] }) {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
-    loop: false,
+    loop: true,
     skipSnaps: false,
   });
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -317,6 +329,12 @@ function EventsCardsCarousel({ events = [] }) {
       emblaApi.off("reInit", onSelect);
     };
   }, [emblaApi, onSelect]);
+
+  useEffect(() => {
+    if (!emblaApi || events.length < 2) return undefined;
+    const timer = setInterval(() => emblaApi.scrollNext(), 6000);
+    return () => clearInterval(timer);
+  }, [emblaApi, events.length]);
 
   return (
     <div className="mt-10">
@@ -685,7 +703,8 @@ function Milestones2026HeroBanner() {
         </div>
 
         {/* Hero Main Stage Grid: Proportions matching Chiefs Banner */}
-        <div className="my-auto grid items-center gap-6 py-3 sm:py-4 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={milestone.id} variants={slideshowTransition} initial="initial" animate="animate" exit="exit" className="my-auto grid items-center gap-6 py-3 sm:py-4 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
           {/* Left: Headline, Location, Punchy Narrative & CTA */}
           <div className="space-y-3 min-w-0">
             {/* Milestone Number & Status Badge */}
@@ -776,7 +795,8 @@ function Milestones2026HeroBanner() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );
@@ -856,7 +876,8 @@ function ParamountChiefsHeroBanner() {
         </div>
 
         {/* Hero Main Stage Grid: Dominating Portrait Width & Minimal Words */}
-        <div className="my-auto grid items-center gap-6 py-3 sm:py-4 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={chief.slug} variants={slideshowTransition} initial="initial" animate="animate" exit="exit" className="my-auto grid items-center gap-6 py-3 sm:py-4 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
           {/* Left: Punchy Minimal Text */}
           <div className="space-y-3 min-w-0">
             {/* Chief Number & Reign */}
@@ -950,7 +971,8 @@ function ParamountChiefsHeroBanner() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );
@@ -1053,7 +1075,8 @@ export function EventsFeaturedHeroBanner({ events = [], allEvents = [], config =
         </div>
 
         {/* Hero Main Stage Grid: Proportions matching Milestones and Chiefs Banners */}
-        <div className="my-auto grid items-center gap-6 py-2 sm:py-3 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={activeEvent.id || current} variants={slideshowTransition} initial="initial" animate="animate" exit="exit" className="my-auto grid items-center gap-6 py-2 sm:py-3 lg:grid-cols-[0.9fr_1.3fr] lg:gap-10">
           {/* Left: Event Details, Badges, Narrative & Actions */}
           <div className="space-y-3 min-w-0">
             {/* Category, Status & Photo Badges */}
@@ -1190,7 +1213,8 @@ export function EventsFeaturedHeroBanner({ events = [], allEvents = [], config =
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
+        </AnimatePresence>
 
         {/* Bottom Interactive Thumbnail Strip - Compact & Proportional */}
         <div className="pt-2 border-t border-white/15">
@@ -1338,7 +1362,8 @@ function AncestralWisdomRotator() {
         </div>
       </div>
 
-      <div className="mt-6 min-h-[120px] transition-opacity duration-500">
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={current.author} variants={slideshowTransition} initial="initial" animate="animate" exit="exit" className="mt-6 min-h-[120px]">
         <blockquote className="font-display text-xl leading-relaxed text-foreground sm:text-2xl">
           “{current.quote}”
         </blockquote>
@@ -1351,7 +1376,8 @@ function AncestralWisdomRotator() {
             {current.year}
           </span>
         </div>
-      </div>
+      </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -1931,7 +1957,8 @@ function MilestonesSlideshow({
         </div>
 
         {/* Milestone Detail Card */}
-        <div className="mt-8 grid gap-8 border border-border bg-background p-6 lg:grid-cols-[1fr_1.1fr] lg:gap-10 lg:p-8">
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={active.id || current} variants={slideshowTransition} initial="initial" animate="animate" exit="exit" className="mt-8 grid gap-8 border border-border bg-background p-6 lg:grid-cols-[1fr_1.1fr] lg:gap-10 lg:p-8">
           <div className="relative overflow-hidden border border-border shadow-md">
             <img
               src={active.src}
@@ -1989,7 +2016,8 @@ function MilestonesSlideshow({
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );
