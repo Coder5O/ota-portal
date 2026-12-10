@@ -23,6 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { PARAMOUNT_CHIEFS } from "./paramount-chiefs.$slug";
+import { CHAPTERS_DATA } from "./chapters";
 import { publicSiteApi as base44 } from "@/lib/public-site-api";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
@@ -1359,23 +1360,6 @@ function AncestralWisdomRotator() {
  */
 const CUSTOMARY_REGIONS = [
   {
-    id: "central",
-    name: "Central & Okahandja",
-    heroDesc: "Seat of the Sacred Shrine & Paramount Chieftaincy",
-    badge: "Sacred Shrine & Assembly",
-    description:
-      "Okahandja is the historical capital and spiritual sanctuary of the Ovaherero nation. Home to the sacred graves of Supreme Leader Samuel Maharero and Paramount Chief Hosea Kutako, it hosts the annual Red Flag Pilgrimage and the National Customary Assembly.",
-    keyFeatures: [
-      "Royal Graves of the Paramount Chiefs (Samuel Maharero, Hosea Kutako)",
-      "Annual Red Flag Day (Otjiserandu) pilgrimage & commemoration grounds",
-      "Executive Headquarters of the Ovaherero Traditional Authority",
-    ],
-    ctaTo: "/paramount-chiefs",
-    ctaLabel: "Paramount Chiefs Succession",
-    secondaryCtaTo: "/chapters",
-    secondaryCtaLabel: "All Chapters Directory",
-  },
-  {
     id: "omaheke",
     name: "Omaheke Region",
     heroDesc: "Heartland of Cattle Culture & Pastoral Custom",
@@ -1392,6 +1376,7 @@ const CUSTOMARY_REGIONS = [
     ctaLabel: "Explore Omaheke Chapters",
     secondaryCtaTo: "/communities",
     secondaryCtaLabel: "Communities Register",
+    chapterRegion: "Omaheke",
   },
   {
     id: "otjozondjupa",
@@ -1410,6 +1395,7 @@ const CUSTOMARY_REGIONS = [
     ctaLabel: "Explore Otjozondjupa Chapters",
     secondaryCtaTo: "/communities",
     secondaryCtaLabel: "Communities Register",
+    chapterRegion: "Otjozondjupa",
   },
   {
     id: "kunene",
@@ -1428,6 +1414,45 @@ const CUSTOMARY_REGIONS = [
     ctaLabel: "Explore Kunene Chapters (8)",
     secondaryCtaTo: "/communities",
     secondaryCtaLabel: "Communities Register",
+    chapterRegion: "Kunene",
+  },
+  {
+    id: "erongo",
+    name: "Erongo Region",
+    heroDesc: "Historic Western Settlements & Customary Councils",
+    badge: "Western Heritage Domain",
+    description:
+      "Erongo brings together historic Ovaherero settlements and customary leadership structures along Namibia's central-western corridor, including the heritage seat of Otjimbingwe.",
+    keyFeatures: [
+      "Otjimbingwe historic heritage seat and early chieftaincy deliberations",
+      "Omatjete customary community leadership",
+      "Living links between western settlements and the national customary assembly",
+    ],
+    ctaTo: "/chapters",
+    ctaSearch: { region: "Erongo" },
+    ctaLabel: "Explore Erongo Chapters",
+    secondaryCtaTo: "/communities",
+    secondaryCtaLabel: "Communities Register",
+    chapterRegion: "Erongo",
+  },
+  {
+    id: "omusati",
+    name: "Omusati Region",
+    heroDesc: "Northern River Basin & Community Leadership",
+    badge: "Northern Community Domain",
+    description:
+      "The Omusati chapter network connects customary communities in the Kunene River Basin, including Ruacana, with the wider Ovaherero traditional governance structure.",
+    keyFeatures: [
+      "Ruacana community leadership in the Kunene River Basin",
+      "Customary links across northern pastoral and river communities",
+      "Representation in the national chapter directory",
+    ],
+    ctaTo: "/chapters",
+    ctaSearch: { region: "Omusati" },
+    ctaLabel: "Explore Omusati Chapters",
+    secondaryCtaTo: "/communities",
+    secondaryCtaLabel: "Communities Register",
+    chapterRegion: "Omusati",
   },
   {
     id: "diaspora",
@@ -1446,6 +1471,7 @@ const CUSTOMARY_REGIONS = [
     ctaLabel: "View Diaspora Chapters (5)",
     secondaryCtaTo: "/diaspora",
     secondaryCtaLabel: "Diaspora Portal",
+    chapterRegion: "Diaspora",
   },
 ];
 
@@ -1465,6 +1491,7 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
       pinY: 90,
       symbol: "🔥",
       hotspot: "Opuwo (Okuruuo)",
+      viewBox: "12 4 220 198",
     },
     {
       id: "otjozondjupa",
@@ -1475,16 +1502,18 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
       pinY: 100,
       symbol: "🛡️",
       hotspot: "Waterberg & Okakarara",
+      viewBox: "148 0 220 215",
     },
     {
-      id: "central",
-      name: "Central & Okahandja",
-      short: "Okahandja",
-      path: "M 140 160 L 220 185 L 240 275 L 130 255 L 95 205 Z",
-      pinX: 185,
-      pinY: 220,
-      symbol: "👑",
-      hotspot: "Sacred Shrine & Seat",
+      id: "erongo",
+      name: "Erongo Region",
+      short: "Erongo",
+      path: "M 40 115 L 140 160 L 115 255 L 25 233 Z",
+      pinX: 79,
+      pinY: 185,
+      symbol: "⛰️",
+      hotspot: "Otjimbingwe & Omatjete",
+      viewBox: "0 80 175 205",
     },
     {
       id: "omaheke",
@@ -1495,6 +1524,18 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
       pinY: 235,
       symbol: "🐂",
       hotspot: "Toasis & Epukiro",
+      viewBox: "195 130 205 215",
+    },
+    {
+      id: "omusati",
+      name: "Omusati Region",
+      short: "Omusati",
+      path: "M 115 255 L 240 275 L 226 340 L 104 330 Z",
+      pinX: 168,
+      pinY: 301,
+      symbol: "🌊",
+      hotspot: "Ruacana River Basin",
+      viewBox: "78 225 180 140",
     },
     {
       id: "diaspora",
@@ -1505,6 +1546,7 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
       pinY: 245,
       symbol: "🌍",
       hotspot: "Botswana & South Africa",
+      viewBox: "345 50 210 300",
     },
   ];
 
@@ -1522,7 +1564,7 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
       {/* SVG Map Canvas */}
       <div className="w-full aspect-[16/11]">
         <svg
-          viewBox="0 0 540 360"
+          viewBox={REGION_MAP_DATA.find((region) => region.id === activeId)?.viewBox || "0 0 540 360"}
           className="w-full h-full select-none"
           role="img"
           aria-label="Interactive map of Ovaherero customary regions"
@@ -1641,8 +1683,11 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
 }
 
 function CustomaryRegionsExplorer() {
-  const [activeId, setActiveId] = useState("central");
+  const [activeId, setActiveId] = useState("kunene");
   const activeRegion = CUSTOMARY_REGIONS.find((r) => r.id === activeId) || CUSTOMARY_REGIONS[0];
+  const linkedChapters = activeRegion.chapterRegion
+    ? CHAPTERS_DATA.filter((chapter) => chapter.region === activeRegion.chapterRegion)
+    : [];
 
   return (
     <div className="border border-border bg-card p-7 sm:p-9 shadow-sm">
@@ -1723,6 +1768,41 @@ function CustomaryRegionsExplorer() {
                 <span className="text-gold font-mono text-[10px]">OTA-DOM-{activeRegion.id.toUpperCase()}</span>
               </div>
             </div>
+
+            {linkedChapters.length ? (
+              <div className="border border-border bg-secondary/20 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="eyebrow text-gold">Chapters in this region</p>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {linkedChapters.length} recorded
+                  </span>
+                </div>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {linkedChapters.slice(0, 6).map((chapter) => (
+                    <Link
+                      key={chapter.id}
+                      to="/chapters"
+                      search={{ region: activeRegion.chapterRegion, q: chapter.chapter }}
+                      className="group border border-border bg-card px-3 py-2.5 transition-colors hover:border-gold hover:bg-gold/5"
+                    >
+                      <span className="block font-display text-[1.05rem] leading-tight text-foreground group-hover:text-[hsl(var(--primary))]">
+                        {chapter.chapter}
+                      </span>
+                      <span className="mt-1 block truncate text-[10px] uppercase tracking-[0.11em] text-muted-foreground">
+                        {chapter.namedChief}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <Link
+                  to="/chapters"
+                  search={{ region: activeRegion.chapterRegion }}
+                  className="mt-4 inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--primary))] hover:text-gold"
+                >
+                  Open all {activeRegion.name} chapters <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            ) : null}
 
             <div className="flex flex-wrap gap-3 pt-2">
               <Button asChild className="rounded-none bg-gold px-5 text-[11.5px] uppercase tracking-[0.14em] text-[hsl(var(--ink))] hover:bg-gold/90 shadow-sm">

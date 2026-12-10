@@ -529,6 +529,121 @@ const REGIONS = [
   "Diaspora",
 ];
 
+const REGION_EXPLORER = [
+  { id: "Kunene", label: "Kunene", path: "M 38 34 L 178 22 L 198 126 L 132 164 L 32 112 Z", pin: [112, 88], viewBox: "12 5 220 195" },
+  { id: "Otjozondjupa", label: "Otjozondjupa", path: "M 178 22 L 336 25 L 344 158 L 220 187 L 198 126 Z", pin: [266, 102], viewBox: "150 0 220 215" },
+  { id: "Erongo", label: "Erongo", path: "M 32 112 L 132 164 L 115 255 L 25 233 Z", pin: [79, 185], viewBox: "0 82 175 205" },
+  { id: "Omaheke", label: "Omaheke", path: "M 220 187 L 344 158 L 370 315 L 235 280 Z", pin: [300, 238], viewBox: "195 130 205 215" },
+  { id: "Omusati", label: "Omusati", path: "M 115 255 L 235 280 L 226 340 L 104 330 Z", pin: [168, 301], viewBox: "78 230 180 135" },
+  { id: "Diaspora", label: "Diaspora", path: "M 390 104 L 535 82 L 548 318 L 382 328 L 370 315 Z", pin: [464, 210], viewBox: "350 52 220 300" },
+];
+
+function RegionalChapterExplorer({ selectedRegion, onSelectRegion }) {
+  const activeId = selectedRegion === "All" ? "Kunene" : selectedRegion;
+  const activeRegion = REGION_EXPLORER.find((region) => region.id === activeId) || REGION_EXPLORER[0];
+  const regionChapters = CHAPTERS_DATA.filter((chapter) => chapter.region === activeRegion.id);
+
+  return (
+    <section className="border-y border-border bg-secondary/30 py-14 lg:py-16" aria-labelledby="regional-explorer-title">
+      <div className="shell">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">Interactive chapter explorer</p>
+            <h2 id="regional-explorer-title" className="mt-2 font-display text-[1.85rem] leading-tight sm:text-[2.35rem]">
+              Select a region to open its chapters
+            </h2>
+            <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-foreground/65">
+              Choose a customary region on the map. The map focuses on that territory and reveals its recorded chapters and traditional seats.
+            </p>
+          </div>
+          <span className="border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[hsl(var(--primary))]">
+            {regionChapters.length} recorded seat{regionChapters.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
+        <div className="grid gap-7 lg:grid-cols-[1.02fr_0.98fr]">
+          <div className="overflow-hidden border border-border bg-card p-4 shadow-sm sm:p-5">
+            <div className="mb-3 flex items-center justify-between border-b border-border pb-3 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><Compass className="h-3.5 w-3.5 text-gold" /> Chapter territories</span>
+              <span>Click a region to zoom</span>
+            </div>
+            <div className="aspect-[16/10] overflow-hidden bg-[radial-gradient(circle_at_center,_hsl(var(--gold)/0.12),_transparent_58%)]">
+              <svg
+                viewBox={activeRegion.viewBox}
+                className="h-full w-full transition-all duration-500"
+                role="img"
+                aria-label={`Map focused on ${activeRegion.label}`}
+              >
+                <defs>
+                  <pattern id="chapter-map-grid" width="18" height="18" patternUnits="userSpaceOnUse">
+                    <path d="M 18 0 L 0 0 0 18" fill="none" stroke="currentColor" strokeWidth="0.6" className="text-border/60" />
+                  </pattern>
+                </defs>
+                <rect x="0" y="0" width="570" height="370" fill="url(#chapter-map-grid)" />
+                {REGION_EXPLORER.map((region) => {
+                  const active = region.id === activeRegion.id;
+                  return (
+                    <g key={region.id} className="cursor-pointer" onClick={() => onSelectRegion(region.id)}>
+                      <path
+                        d={region.path}
+                        className={active ? "fill-gold/30 stroke-gold" : "fill-muted/50 stroke-border hover:fill-gold/15 hover:stroke-gold/70"}
+                        strokeWidth={active ? "3" : "1.5"}
+                      />
+                      <circle cx={region.pin[0]} cy={region.pin[1]} r={active ? "8" : "5"} className={active ? "fill-gold stroke-[hsl(var(--primary))]" : "fill-muted-foreground stroke-background"} strokeWidth="2" />
+                      <text x={region.pin[0]} y={region.pin[1] + 19} textAnchor="middle" className={active ? "fill-[hsl(var(--primary))] text-[10px] font-bold" : "fill-foreground/70 text-[9px] font-semibold"}>
+                        {region.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {REGION_EXPLORER.map((region) => (
+                <button
+                  key={region.id}
+                  type="button"
+                  onClick={() => onSelectRegion(region.id)}
+                  className={`px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] transition-colors ${region.id === activeRegion.id ? "bg-[hsl(var(--primary))] text-white" : "border border-border bg-background text-foreground/70 hover:border-gold"}`}
+                >
+                  {region.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="border border-border bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+              <div>
+                <p className="eyebrow">{activeRegion.id === "Diaspora" ? "International network" : "Customary region"}</p>
+                <h3 className="mt-1 font-display text-3xl">{activeRegion.label}</h3>
+              </div>
+              <MapPin className="h-5 w-5 shrink-0 text-gold" />
+            </div>
+            <div className="mt-4 max-h-[345px] space-y-2 overflow-y-auto pr-1" aria-live="polite">
+              {regionChapters.map((chapter) => (
+                <article key={chapter.id} className="border border-border/80 bg-secondary/20 p-3.5 transition-colors hover:border-gold/60">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h4 className="font-display text-lg leading-tight">{chapter.chapter}</h4>
+                      <p className="mt-1 text-[11px] text-muted-foreground">{chapter.location}</p>
+                    </div>
+                    <span className="shrink-0 border border-gold/30 bg-gold/10 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em] text-[hsl(var(--primary))]">
+                      {chapter.statusLabel}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[12px] text-foreground/75"><span className="font-medium">Leadership:</span> {chapter.namedChief}</p>
+                </article>
+              ))}
+            </div>
+            <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">The complete entries for this region are now selected in the directory below.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ChaptersPage() {
   const searchParams = Route.useSearch() || {};
   const [searchTerm, setSearchTerm] = useState(searchParams.q || "");
@@ -667,6 +782,15 @@ function ChaptersPage() {
           </div>
         </div>
       </section>
+
+      <RegionalChapterExplorer
+        selectedRegion={selectedRegion}
+        onSelectRegion={(region) => {
+          setSelectedRegion(region);
+          setSelectedType("all");
+          setSearchTerm("");
+        }}
+      />
 
       {/* Filter and Directory Section */}
       <section className="shell pb-20">
