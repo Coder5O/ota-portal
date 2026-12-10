@@ -8,6 +8,7 @@ import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import { fmtDate } from "@/lib/format";
 import { useSiteConfig } from "@/lib/useSiteConfig";
+import { OTA_HEAD_OFFICE_ADDRESS } from "@/lib/ota-contact";
 
 /** Default canonical profile of the current Paramount Chief */
 const CURRENT_CHIEF_PROFILE = {
@@ -16,7 +17,7 @@ const CURRENT_CHIEF_PROFILE = {
   photo_url: "/images/heritage/mutjinde-katjiua.jpg",
   appointed_date: "2022-03-01",
   community_name: "Ovaherero Traditional Authority",
-  public_contact: "office@ota.gov.na · Head Office: Okahandja & Windhoek",
+  public_contact: `office@ota.gov.na · ${OTA_HEAD_OFFICE_ADDRESS.replaceAll("\n", ", ")}`,
   biography: `Professor Mutjinde Katjiua is the Paramount Chief (Ombára Otjitambi) of the Ovaherero People of Namibia.
 
 Elected by the Chiefs' Council in December 2021 and formally installed by the Ovaherero Traditional Authority in March 2022, Ombára Katjiua serves as the supreme customary leader, spiritual custodian of the Holy Fire (Okuruuo), and constitutional head of the nation.

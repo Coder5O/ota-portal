@@ -81,7 +81,7 @@ export const CURATED_CALENDAR_EVENTS = [
     starts_at: "2026-09-11T09:00:00Z",
     ends_at: "2026-09-13T16:00:00Z",
     date_display: "11–13 September 2026",
-    venue: "OTA Council Chambers, Okahandja Headquarters",
+    venue: "OTA Council Chambers, Okahandja ceremonial venue",
     town: "Okahandja, Namibia",
     description:
       "Statutory convocation of recognized traditional chiefs, regional senior headmen, and council delegates from across all 36+ traditional constituencies. Deliberations center on customary land administration, Traditional Court appeals, communal resource preservation, constitutional oversight, and formal resolutions.",

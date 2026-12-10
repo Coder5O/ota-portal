@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { OTA_HEAD_OFFICE_ADDRESS } from "@/lib/ota-contact";
 
 export const Route = createFileRoute("/_site/contact")({
   head: () => ({
@@ -30,6 +31,7 @@ const KINDS = ["General enquiry", "Membership query", "Document request", "Media
 
 function ContactPage() {
   const { config = null } = Route.useLoaderData() || {};
+  const officeAddress = config?.office_address || OTA_HEAD_OFFICE_ADDRESS;
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", message: "", kind: "General enquiry" });
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -135,12 +137,12 @@ function ContactPage() {
           <aside className="space-y-5">
             <div className="border border-border bg-card p-6">
               <p className="eyebrow">Office</p>
-              {config?.contact_email || config?.contact_phone || config?.office_address ? (
+              {config?.contact_email || config?.contact_phone || officeAddress ? (
                 <ul className="mt-4 space-y-4 text-[13px] text-foreground/80">
-                  {config?.office_address ? (
+                  {officeAddress ? (
                     <li className="flex gap-3">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                      <span className="whitespace-pre-line">{config.office_address}</span>
+                      <span className="whitespace-pre-line">{officeAddress}</span>
                     </li>
                   ) : null}
                   {config?.contact_phone ? (

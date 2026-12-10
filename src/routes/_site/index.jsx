@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import "leaflet/dist/leaflet.css";
 import { motion, useScroll, useSpring, useInView, AnimatePresence } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { ResponsiveContainer, AreaChart, Area } from "recharts";
@@ -1475,208 +1476,90 @@ const CUSTOMARY_REGIONS = [
   },
 ];
 
-/**
- * Interactive Vector Territory Map of Namibia & Customary Regions.
- * Features interactive territories, pulsing customary assembly hotspots,
- * compass rose, and two-way synchronisation with region details.
- */
+const REGION_MAP_DATA = [
+  { id: "kunene", name: "Kunene & Kaokoveld", hotspot: "Opuwo & northern communities", bounds: [[-20.2, 11.7], [-16.5, 17.4]] },
+  { id: "otjozondjupa", name: "Otjozondjupa Region", hotspot: "Waterberg & eastern communities", bounds: [[-22.7, 16.4], [-18.1, 20.7]] },
+  { id: "erongo", name: "Erongo Region", hotspot: "Otjimbingwe & Omatjete", bounds: [[-23.6, 13.3], [-20.1, 16.8]] },
+  { id: "omaheke", name: "Omaheke Region", hotspot: "Epukiro, Aminuis & Otjinene", bounds: [[-25.8, 17.1], [-21.0, 21.8]] },
+  { id: "omusati", name: "Omusati Region", hotspot: "Ruacana river basin", bounds: [[-18.8, 13.8], [-16.8, 16.2]] },
+  { id: "diaspora", name: "Global Diaspora", hotspot: "International chapter network", bounds: [[-35, 10], [5, 40]] },
+];
+
+// Confirmed settlement coordinates are used where available. Remaining chapter
+// markers are deliberately spread within their registered region so every seat
+// remains visible until precise GPS coordinates are supplied by the Authority.
+const CHAPTER_COORDINATES = {
+  1: [-23.27, 19.34], 2: [-21.98, 19.49], 3: [-21.95, 18.28], 5: [-22.35, 15.76],
+  9: [-22.0, 18.14], 10: [-21.76, 18.14], 11: [-22.13, 18.22], 12: [-19.58, 18.46],
+  13: [-28.48, 24.67], 14: [38.91, -77.04], 15: [-21.74, 15.79], 22: [-17.41, 14.28],
+  23: [-21.83, 16.89], 24: [-20.58, 18.13], 25: [-21.87, 19.77], 26: [-19.83, 19.04],
+  27: [51.51, -0.13], 28: [-23.1, 26.82], 29: [43.65, -79.38],
+};
+
+function chapterPosition(chapter, chapters, bounds) {
+  if (CHAPTER_COORDINATES[chapter.id]) return CHAPTER_COORDINATES[chapter.id];
+  const index = chapters.findIndex((item) => item.id === chapter.id);
+  const columns = Math.max(2, Math.ceil(Math.sqrt(chapters.length)));
+  const row = Math.floor(index / columns);
+  const column = index % columns;
+  const [southWest, northEast] = bounds;
+  const latitude = northEast[0] - ((row + 1) / (Math.ceil(chapters.length / columns) + 1)) * (northEast[0] - southWest[0]);
+  const longitude = southWest[1] + ((column + 1) / (columns + 1)) * (northEast[1] - southWest[1]);
+  return [latitude, longitude];
+}
+
+/** A real basemap of Namibia that zooms to the chosen region and shows every recorded chapter. */
 function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
-  const REGION_MAP_DATA = [
-    {
-      id: "kunene",
-      name: "Kunene & Kaokoveld",
-      short: "Kunene",
-      path: "M 50 45 L 180 30 L 195 125 L 140 160 L 40 115 Z",
-      pinX: 115,
-      pinY: 90,
-      symbol: "🔥",
-      hotspot: "Opuwo (Okuruuo)",
-      viewBox: "12 4 220 198",
-    },
-    {
-      id: "otjozondjupa",
-      name: "Otjozondjupa",
-      short: "Otjozondjupa",
-      path: "M 180 30 L 330 25 L 340 155 L 220 185 L 195 125 Z",
-      pinX: 265,
-      pinY: 100,
-      symbol: "🛡️",
-      hotspot: "Waterberg & Okakarara",
-      viewBox: "148 0 220 215",
-    },
-    {
-      id: "erongo",
-      name: "Erongo Region",
-      short: "Erongo",
-      path: "M 40 115 L 140 160 L 115 255 L 25 233 Z",
-      pinX: 79,
-      pinY: 185,
-      symbol: "⛰️",
-      hotspot: "Otjimbingwe & Omatjete",
-      viewBox: "0 80 175 205",
-    },
-    {
-      id: "omaheke",
-      name: "Omaheke Region",
-      short: "Omaheke",
-      path: "M 220 185 L 340 155 L 365 305 L 240 275 Z",
-      pinX: 290,
-      pinY: 235,
-      symbol: "🐂",
-      hotspot: "Toasis & Epukiro",
-      viewBox: "195 130 205 215",
-    },
-    {
-      id: "omusati",
-      name: "Omusati Region",
-      short: "Omusati",
-      path: "M 115 255 L 240 275 L 226 340 L 104 330 Z",
-      pinX: 168,
-      pinY: 301,
-      symbol: "🌊",
-      hotspot: "Ruacana River Basin",
-      viewBox: "78 225 180 140",
-    },
-    {
-      id: "diaspora",
-      name: "Global Diaspora",
-      short: "Diaspora",
-      path: "M 365 175 L 510 155 L 525 335 L 375 325 L 365 305 Z",
-      pinX: 440,
-      pinY: 245,
-      symbol: "🌍",
-      hotspot: "Botswana & South Africa",
-      viewBox: "345 50 210 300",
-    },
-  ];
+  const [leaflet, setLeaflet] = useState(null);
+  const activeMapRegion = REGION_MAP_DATA.find((region) => region.id === activeId) || REGION_MAP_DATA[0];
+  const activeRegion = CUSTOMARY_REGIONS.find((region) => region.id === activeId) || CUSTOMARY_REGIONS[0];
+  const regionChapters = CHAPTERS_DATA.filter((chapter) => chapter.region === activeRegion.chapterRegion);
+
+  useEffect(() => {
+    let live = true;
+    import("react-leaflet").then((module) => {
+      if (live) setLeaflet(module);
+    });
+    return () => { live = false; };
+  }, []);
+
+  if (!leaflet) {
+    return <div className="flex aspect-[16/11] items-center justify-center border border-border bg-secondary/30 text-xs uppercase tracking-[0.14em] text-muted-foreground">Loading interactive map…</div>;
+  }
+
+  const { CircleMarker, MapContainer, Rectangle, TileLayer, Tooltip, useMap } = leaflet;
+  function ZoomToRegion() {
+    const map = useMap();
+    useEffect(() => { map.fitBounds(activeMapRegion.bounds, { padding: [30, 30], maxZoom: 10 }); }, [map]);
+    return null;
+  }
 
   return (
-    <div className="relative border border-border bg-gradient-to-br from-card via-background to-secondary/30 p-4 sm:p-5 overflow-hidden shadow-sm">
-      {/* Map Header & Legend */}
-      <div className="flex items-center justify-between border-b border-border/70 pb-2.5 mb-2.5 text-[11px] uppercase tracking-wider">
-        <span className="font-semibold text-gold flex items-center gap-1.5">
-          <Compass className="h-3.5 w-3.5 text-gold animate-spin-slow" />
-          Customary Territory Grid
-        </span>
-        <span className="text-[10px] text-muted-foreground">Click region or pin to explore</span>
+    <div className="overflow-hidden border border-border bg-card shadow-sm">
+      <div className="flex items-center justify-between border-b border-border/70 bg-background px-4 py-2.5 text-[10px] uppercase tracking-wider">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-gold"><Compass className="h-3.5 w-3.5" /> Namibia chapter map</span>
+        <span className="text-muted-foreground">Select a shaded region to zoom</span>
       </div>
-
-      {/* SVG Map Canvas */}
-      <div className="w-full aspect-[16/11]">
-        <svg
-          viewBox={REGION_MAP_DATA.find((region) => region.id === activeId)?.viewBox || "0 0 540 360"}
-          className="w-full h-full select-none"
-          role="img"
-          aria-label="Interactive map of Ovaherero customary regions"
-        >
-          <defs>
-            <filter id="gold-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#C9A84C" floodOpacity="0.6" />
-            </filter>
-            <linearGradient id="active-territory-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#C9A84C" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#8A1C2E" stopOpacity="0.25" />
-            </linearGradient>
-            <pattern id="map-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-border/40" />
-            </pattern>
-          </defs>
-
-          {/* Background grid */}
-          <rect width="100%" height="100%" fill="url(#map-grid)" />
-
-          {/* Compass rose symbol */}
-          <g transform="translate(480, 45)" className="opacity-40">
-            <circle cx="0" cy="0" r="20" fill="none" stroke="currentColor" strokeWidth="0.75" className="text-gold" />
-            <path d="M 0 -18 L 3 -3 L 18 0 L 3 3 L 0 18 L -3 3 L -18 0 L -3 -3 Z" fill="none" stroke="currentColor" strokeWidth="0.75" className="text-gold" />
-            <text x="0" y="-22" textAnchor="middle" fontSize="8.5" fill="currentColor" className="text-gold font-mono font-bold">N</text>
-          </g>
-
-          {/* Territorial Regions */}
-          {REGION_MAP_DATA.map((r) => {
-            const isSelected = r.id === activeId;
-            return (
-              <g
-                key={r.id}
-                onClick={() => onSelectRegion(r.id)}
-                className="cursor-pointer group"
-                tabIndex={0}
-                role="button"
-                aria-label={`Select ${r.name}`}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelectRegion(r.id);
-                  }
-                }}
-              >
-                {/* Region boundary polygon */}
-                <path
-                  d={r.path}
-                  fill={isSelected ? "url(#active-territory-grad)" : "currentColor"}
-                  stroke={isSelected ? "#C9A84C" : "currentColor"}
-                  strokeWidth={isSelected ? 2.5 : 1}
-                  filter={isSelected ? "url(#gold-glow)" : undefined}
-                  className={`transition-all duration-300 ${
-                    isSelected
-                      ? "text-gold"
-                      : "text-muted/40 stroke-border hover:fill-gold/15 hover:stroke-gold/50"
-                  }`}
-                />
-
-                {/* Hotspot pin marker */}
-                <g transform={`translate(${r.pinX}, ${r.pinY})`}>
-                  {isSelected && (
-                    <circle
-                      cx="0"
-                      cy="0"
-                      r="12"
-                      fill="#C9A84C"
-                      opacity="0.35"
-                      className="animate-ping"
-                    />
-                  )}
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={isSelected ? 5.5 : 4}
-                    fill={isSelected ? "#C9A84C" : "currentColor"}
-                    className={isSelected ? "text-gold" : "text-muted-foreground/80 group-hover:text-gold"}
-                    stroke="#ffffff"
-                    strokeWidth="1.5"
-                  />
-                  {/* Pin label */}
-                  <text
-                    x="0"
-                    y={r.pinY > 190 ? 15 : -9}
-                    textAnchor="middle"
-                    className={`text-[9.5px] uppercase tracking-wider font-semibold select-none transition-colors ${
-                      isSelected
-                        ? "fill-gold font-bold"
-                        : "fill-foreground/75 group-hover:fill-gold"
-                    }`}
-                  >
-                    {r.short}
-                  </text>
-                </g>
-              </g>
-            );
+      <div className="h-[350px] bg-secondary/20 sm:h-[410px]">
+        <MapContainer center={[-22.4, 17.1]} zoom={5} scrollWheelZoom={false} className="h-full w-full" aria-label="Interactive Namibia chapter map">
+          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <ZoomToRegion />
+          {REGION_MAP_DATA.filter((region) => region.id !== "diaspora").map((region) => {
+            const selected = region.id === activeId;
+            return <Rectangle key={region.id} bounds={region.bounds} pathOptions={{ color: selected ? "#8A1C2E" : "#C9A84C", fillColor: selected ? "#8A1C2E" : "#C9A84C", fillOpacity: selected ? 0.24 : 0.1, weight: selected ? 3 : 1.5 }} eventHandlers={{ click: () => onSelectRegion(region.id) }}>
+              <Tooltip sticky>{region.name}</Tooltip>
+            </Rectangle>;
           })}
-        </svg>
+          {regionChapters.map((chapter) => (
+            <CircleMarker key={chapter.id} center={chapterPosition(chapter, regionChapters, activeMapRegion.bounds)} radius={7} pathOptions={{ color: "#ffffff", fillColor: "#C9A84C", fillOpacity: 1, weight: 2 }} eventHandlers={{ click: () => onSelectRegion(activeId) }}>
+              <Tooltip direction="top" offset={[0, -7]} opacity={1}>{chapter.chapter}</Tooltip>
+            </CircleMarker>
+          ))}
+        </MapContainer>
       </div>
-
-      {/* Active Territory Strip */}
-      <div className="mt-2.5 flex items-center justify-between border-t border-border/70 pt-2 text-[11px]">
-        <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-gold animate-pulse" />
-          <span className="text-muted-foreground uppercase tracking-wider text-[10px]">Active Domain:</span>
-          <span className="font-semibold text-foreground">
-            {REGION_MAP_DATA.find((r) => r.id === activeId)?.name}
-          </span>
-        </div>
-        <span className="text-[10px] text-gold font-mono font-medium">
-          {REGION_MAP_DATA.find((r) => r.id === activeId)?.hotspot}
-        </span>
+      <div className="flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-2.5 text-[10px]">
+        <span className="font-semibold uppercase tracking-[0.12em] text-foreground">{activeMapRegion.name}</span>
+        <span className="text-muted-foreground">{regionChapters.length} chapter marker{regionChapters.length === 1 ? "" : "s"}</span>
       </div>
     </div>
   );

@@ -27,7 +27,7 @@ const FOUNDATIONAL_ARTICLES = [
 
 The Authority represents and administers traditional affairs for all recognized Ovaherero communities within the Republic of Namibia, and serves as the cultural home and point of customary affiliation for Ovaherero in the diaspora worldwide.
 
-The headquarters of the Authority shall be maintained in Okahandja, the historic ceremonial capital, with administrative secretariats established in Windhoek and across recognized communal regions.`,
+The Authority's Paramount Chief Head Office is situated at Redroof House on Ephraim Street in Katutura, Khomas Region, next to Oruuano Church. Okahandja remains the historic ceremonial capital, with administrative work coordinated across recognized communal regions.`,
   },
   {
     id: "art-2",
