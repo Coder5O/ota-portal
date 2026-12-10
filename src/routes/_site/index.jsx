@@ -1477,12 +1477,12 @@ const CUSTOMARY_REGIONS = [
 ];
 
 const REGION_MAP_DATA = [
-  { id: "kunene", name: "Kunene & Kaokoveld", hotspot: "Opuwo & northern communities", bounds: [[-20.2, 11.7], [-16.5, 17.4]] },
-  { id: "otjozondjupa", name: "Otjozondjupa Region", hotspot: "Waterberg & eastern communities", bounds: [[-22.7, 16.4], [-18.1, 20.7]] },
-  { id: "erongo", name: "Erongo Region", hotspot: "Otjimbingwe & Omatjete", bounds: [[-23.6, 13.3], [-20.1, 16.8]] },
-  { id: "omaheke", name: "Omaheke Region", hotspot: "Epukiro, Aminuis & Otjinene", bounds: [[-25.8, 17.1], [-21.0, 21.8]] },
-  { id: "omusati", name: "Omusati Region", hotspot: "Ruacana river basin", bounds: [[-18.8, 13.8], [-16.8, 16.2]] },
-  { id: "diaspora", name: "Global Diaspora", hotspot: "International chapter network", bounds: [[-35, 10], [5, 40]] },
+  { id: "kunene", shapeName: "Kunene", name: "Kunene & Kaokoveld", hotspot: "Opuwo & northern communities" },
+  { id: "otjozondjupa", shapeName: "Otjozondjupa", name: "Otjozondjupa Region", hotspot: "Waterberg & eastern communities" },
+  { id: "erongo", shapeName: "Erongo", name: "Erongo Region", hotspot: "Otjimbingwe & Omatjete" },
+  { id: "omaheke", shapeName: "Omaheke", name: "Omaheke Region", hotspot: "Epukiro, Aminuis & Otjinene" },
+  { id: "omusati", shapeName: "Omusati", name: "Omusati Region", hotspot: "Ruacana river basin" },
+  { id: "diaspora", name: "Global Diaspora", hotspot: "International chapter network" },
 ];
 
 // Confirmed settlement coordinates are used where available. Remaining chapter
@@ -1496,24 +1496,63 @@ const CHAPTER_COORDINATES = {
   27: [51.51, -0.13], 28: [-23.1, 26.82], 29: [43.65, -79.38],
 };
 
-function chapterPosition(chapter, chapters, bounds) {
+function featureBounds(feature) {
+  const positions = [];
+  const collect = (coordinates) => {
+    if (typeof coordinates[0] === "number") positions.push(coordinates);
+    else coordinates.forEach(collect);
+  };
+  collect(feature.geometry.coordinates);
+  const longitudes = positions.map(([longitude]) => longitude);
+  const latitudes = positions.map(([, latitude]) => latitude);
+  return [[Math.min(...latitudes), Math.min(...longitudes)], [Math.max(...latitudes), Math.max(...longitudes)]];
+}
+
+function pointInRing([longitude, latitude], ring) {
+  let inside = false;
+  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
+    const [currentLongitude, currentLatitude] = ring[index];
+    const [previousLongitude, previousLatitude] = ring[previous];
+    const intersects = currentLatitude > latitude !== previousLatitude > latitude
+      && longitude < ((previousLongitude - currentLongitude) * (latitude - currentLatitude)) / (previousLatitude - currentLatitude) + currentLongitude;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInFeature(point, feature) {
+  const polygons = feature.geometry.type === "Polygon" ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+  return polygons.some(([outerRing, ...holes]) => pointInRing(point, outerRing) && !holes.some((hole) => pointInRing(point, hole)));
+}
+
+function generatedRegionPoints(feature, count) {
+  const [[south, west], [north, east]] = featureBounds(feature);
+  const points = [];
+  const steps = Math.max(8, Math.ceil(Math.sqrt(count * 9)));
+  for (let row = 1; row < steps && points.length < count; row += 1) {
+    for (let column = 1; column < steps && points.length < count; column += 1) {
+      const longitude = west + (column / steps) * (east - west);
+      const latitude = north - (row / steps) * (north - south);
+      if (pointInFeature([longitude, latitude], feature)) points.push([latitude, longitude]);
+    }
+  }
+  return points;
+}
+
+function chapterPosition(chapter, chapters, boundaryFeature) {
   if (CHAPTER_COORDINATES[chapter.id]) return CHAPTER_COORDINATES[chapter.id];
   const index = chapters.findIndex((item) => item.id === chapter.id);
-  const columns = Math.max(2, Math.ceil(Math.sqrt(chapters.length)));
-  const row = Math.floor(index / columns);
-  const column = index % columns;
-  const [southWest, northEast] = bounds;
-  const latitude = northEast[0] - ((row + 1) / (Math.ceil(chapters.length / columns) + 1)) * (northEast[0] - southWest[0]);
-  const longitude = southWest[1] + ((column + 1) / (columns + 1)) * (northEast[1] - southWest[1]);
-  return [latitude, longitude];
+  return generatedRegionPoints(boundaryFeature, chapters.length)[index] || featureBounds(boundaryFeature)[0];
 }
 
 /** A real basemap of Namibia that zooms to the chosen region and shows every recorded chapter. */
 function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
   const [leaflet, setLeaflet] = useState(null);
+  const [boundaries, setBoundaries] = useState(null);
   const activeMapRegion = REGION_MAP_DATA.find((region) => region.id === activeId) || REGION_MAP_DATA[0];
   const activeRegion = CUSTOMARY_REGIONS.find((region) => region.id === activeId) || CUSTOMARY_REGIONS[0];
   const regionChapters = CHAPTERS_DATA.filter((chapter) => chapter.region === activeRegion.chapterRegion);
+  const activeFeature = boundaries?.features.find((feature) => feature.properties.shapeName === activeMapRegion.shapeName) || null;
 
   useEffect(() => {
     let live = true;
@@ -1523,35 +1562,59 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
     return () => { live = false; };
   }, []);
 
-  if (!leaflet) {
+  useEffect(() => {
+    let live = true;
+    fetch("/data/namibia-regions.geojson")
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load regional boundaries")))
+      .then((data) => { if (live) setBoundaries(data); })
+      .catch(() => { if (live) setBoundaries({ type: "FeatureCollection", features: [] }); });
+    return () => { live = false; };
+  }, []);
+
+  if (!leaflet || !boundaries) {
     return <div className="flex aspect-[16/11] items-center justify-center border border-border bg-secondary/30 text-xs uppercase tracking-[0.14em] text-muted-foreground">Loading interactive map…</div>;
   }
 
-  const { CircleMarker, MapContainer, Rectangle, TileLayer, Tooltip, useMap } = leaflet;
+  const { CircleMarker, GeoJSON, MapContainer, TileLayer, Tooltip, useMap } = leaflet;
   function ZoomToRegion() {
     const map = useMap();
-    useEffect(() => { map.fitBounds(activeMapRegion.bounds, { padding: [30, 30], maxZoom: 10 }); }, [map]);
+    useEffect(() => {
+      if (activeFeature) map.flyToBounds(featureBounds(activeFeature), { padding: [36, 36], maxZoom: 10, duration: 1.15 });
+      else map.flyTo([-22.4, 17.1], 5, { duration: 1.15 });
+    }, [map, activeFeature]);
     return null;
   }
+
+  const styleRegion = (feature) => {
+    const region = REGION_MAP_DATA.find((item) => item.shapeName === feature.properties.shapeName);
+    const selected = region?.id === activeId;
+    return { color: selected ? "#7B1326" : "#A67B1F", fillColor: selected ? "#8A1C2E" : "#C9A84C", fillOpacity: selected ? 0.34 : 0.11, weight: selected ? 3 : 1.1, className: selected ? "ota-map-region ota-map-region-active" : "ota-map-region" };
+  };
+
+  const onEachRegion = (feature, layer) => {
+    const region = REGION_MAP_DATA.find((item) => item.shapeName === feature.properties.shapeName);
+    if (!region) return;
+    layer.bindTooltip(region.name, { sticky: true, className: "ota-map-tooltip" });
+    layer.on({
+      click: () => onSelectRegion(region.id),
+      mouseover: () => layer.setStyle({ fillOpacity: 0.42, weight: 3 }),
+      mouseout: () => layer.setStyle(styleRegion(feature)),
+    });
+  };
 
   return (
     <div className="overflow-hidden border border-border bg-card shadow-sm">
       <div className="flex items-center justify-between border-b border-border/70 bg-background px-4 py-2.5 text-[10px] uppercase tracking-wider">
         <span className="inline-flex items-center gap-1.5 font-semibold text-gold"><Compass className="h-3.5 w-3.5" /> Namibia chapter map</span>
-        <span className="text-muted-foreground">Select a shaded region to zoom</span>
+        <span className="text-muted-foreground">Select a real regional boundary to zoom</span>
       </div>
       <div className="h-[350px] bg-secondary/20 sm:h-[410px]">
         <MapContainer center={[-22.4, 17.1]} zoom={5} scrollWheelZoom={false} className="h-full w-full" aria-label="Interactive Namibia chapter map">
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <ZoomToRegion />
-          {REGION_MAP_DATA.filter((region) => region.id !== "diaspora").map((region) => {
-            const selected = region.id === activeId;
-            return <Rectangle key={region.id} bounds={region.bounds} pathOptions={{ color: selected ? "#8A1C2E" : "#C9A84C", fillColor: selected ? "#8A1C2E" : "#C9A84C", fillOpacity: selected ? 0.24 : 0.1, weight: selected ? 3 : 1.5 }} eventHandlers={{ click: () => onSelectRegion(region.id) }}>
-              <Tooltip sticky>{region.name}</Tooltip>
-            </Rectangle>;
-          })}
-          {regionChapters.map((chapter) => (
-            <CircleMarker key={chapter.id} center={chapterPosition(chapter, regionChapters, activeMapRegion.bounds)} radius={7} pathOptions={{ color: "#ffffff", fillColor: "#C9A84C", fillOpacity: 1, weight: 2 }} eventHandlers={{ click: () => onSelectRegion(activeId) }}>
+          <GeoJSON key={activeId} data={boundaries} style={styleRegion} onEachFeature={onEachRegion} />
+          {activeFeature && regionChapters.map((chapter) => (
+            <CircleMarker key={chapter.id} center={chapterPosition(chapter, regionChapters, activeFeature)} radius={7} pathOptions={{ color: "#ffffff", fillColor: "#C9A84C", fillOpacity: 1, weight: 2, className: "ota-chapter-marker" }} eventHandlers={{ click: () => onSelectRegion(activeId), mouseover: (event) => event.target.setRadius(10), mouseout: (event) => event.target.setRadius(7) }}>
               <Tooltip direction="top" offset={[0, -7]} opacity={1}>{chapter.chapter}</Tooltip>
             </CircleMarker>
           ))}
@@ -1559,7 +1622,7 @@ function CustomaryTerritoryMap({ activeId, onSelectRegion }) {
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-2.5 text-[10px]">
         <span className="font-semibold uppercase tracking-[0.12em] text-foreground">{activeMapRegion.name}</span>
-        <span className="text-muted-foreground">{regionChapters.length} chapter marker{regionChapters.length === 1 ? "" : "s"}</span>
+        <span className="text-muted-foreground">{regionChapters.length} live chapter marker{regionChapters.length === 1 ? "" : "s"} · boundaries: geoBoundaries</span>
       </div>
     </div>
   );

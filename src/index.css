@@ -157,6 +157,43 @@
 .rise-2 { animation-delay: 0.16s; }
 .rise-3 { animation-delay: 0.24s; }
 
+/* ── Living chapter map ──────────────────────────────────────────────── */
+.ota-map-region {
+  cursor: pointer;
+  transition: fill-opacity 220ms ease, stroke-width 220ms ease;
+}
+
+.ota-map-region-active {
+  animation: ota-region-breathe 2.8s ease-in-out infinite;
+}
+
+.ota-chapter-marker {
+  animation: ota-marker-pulse 2.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.ota-map-tooltip {
+  border: 1px solid hsl(var(--primary) / 0.45);
+  border-radius: 0;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.17);
+  color: hsl(var(--foreground));
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@keyframes ota-region-breathe {
+  0%, 100% { fill-opacity: 0.28; }
+  50% { fill-opacity: 0.46; }
+}
+
+@keyframes ota-marker-pulse {
+  0%, 100% { stroke-width: 2px; opacity: 0.92; }
+  50% { stroke-width: 4px; opacity: 1; }
+}
+
 /* ── View Transitions (page navigation cross-fade) ─────────────────────── */
 @keyframes vt-fade-in  { from { opacity: 0; translate: 0 10px; } }
 @keyframes vt-fade-out { to   { opacity: 0; translate: 0 -6px; } }
@@ -175,7 +212,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .rise-1, .rise-2, .rise-3 { animation: none; }
+  .rise, .rise-1, .rise-2, .rise-3, .ota-map-region-active, .ota-chapter-marker { animation: none; }
   html { scroll-behavior: auto; }
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none; }
